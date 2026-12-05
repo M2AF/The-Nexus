@@ -6,6 +6,8 @@ contextBridge.exposeInMainWorld('chainlens',{
  onChange:callback=>{const listener=(_event,status)=>callback(status);ipcRenderer.on('chainlens:changed',listener);return ()=>ipcRenderer.removeListener('chainlens:changed',listener);}
 });
 contextBridge.exposeInMainWorld('nexus', {
+  assistantStatus:()=>ipcRenderer.invoke('assistant:status'),
+  assistantConfigure:enabled=>ipcRenderer.invoke('assistant:configure',enabled),
   onOverlayError:callback=>{const listener=(_event,message)=>callback(message);ipcRenderer.on('overlay:error',listener);return ()=>ipcRenderer.removeListener('overlay:error',listener);},
   nativeSurface:process.argv.includes('--nexus-native-surface'),
   windowState:()=>ipcRenderer.invoke('window:state'),

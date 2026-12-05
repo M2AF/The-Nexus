@@ -1,3 +1,4 @@
+const {AssistantConnector}=require('./lib/assistant-connector');
 const { app, BrowserWindow, ipcMain, dialog, shell, safeStorage, utilityProcess, clipboard, Tray, Menu, globalShortcut, screen, nativeImage, protocol } = require('electron');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -84,6 +85,19 @@ function find(id) {
   const game = state.games.find(g => key(g) === id);
   if (!game) throw new Error('Game is no longer in the library. Rescan and try again.');
   return game;
+}
+async function launchGame(id) {
+    const game=state.games.find(game=>key(game)===id) || snapshot().games.find(game=>game.key===id && game.web);
+    if(!game)throw new Error('Game is no longer in the library. Rescan and try again.');
+    const plan = launchPlan(game);
+    if (plan.url) await shell.openExternal(plan.url);
+    else if (/\.lnk$/i.test(plan.exe)) { const error = await shell.openPath(plan.exe); if (error) throw new Error(error); }
+    else await new Promise((resolve, reject) => {
+      const child = spawn(plan.exe, plan.args || [], { cwd: plan.cwd, detached: true, stdio: 'ignore', windowsHide: false, shell: false });
+      child.once('error', reject); child.once('spawn', () => { child.unref(); resolve(); });
+    });
+    state.history[id] = { lastLaunched: new Date().toISOString(), launches: (state.history[id]?.launches || 0) + 1 };
+    save(); return snapshot();
 }
 function handle(channel, action) {
   ipcMain.handle(channel, async (event, ...args) => {
@@ -185,6 +199,14 @@ if(primaryInstance)app.whenReady().then(() => {
   handle('chainlens:profile',async()=>{await shell.openExternal(CHAINLENS_ORIGIN+'/nexus-account.html');return {success:true};});
   // Xbox/Epic renewal goes through ChainLens, so it waits for the saved ChainLens sign-in.
   const socialRestored=social.restore().catch(()=>{});
+  const assistant=new AssistantConnector({directory:app.getPath('userData'),
+    games:()=>snapshot().games.map(g=>({...g,favorite:state.favorites.includes(g.key),lastLaunched:state.history[g.key]?.lastLaunched})),
+    launch:launchGame,rescan:scan,favorite:async(id,value)=>{if(!snapshot().games.some(g=>g.key===id))throw Error('Game not found.');state.favorites=state.favorites.filter(k=>k!==id);if(value)state.favorites.push(id);save();}
+  });
+  handle('assistant:status',()=>assistant.public());
+  handle('assistant:configure',async enabled=>{if(typeof enabled!=='boolean')throw Error('Choose whether to enable the connector.');if(enabled)await assistant.start();else await assistant.stop();state.assistantEnabled=enabled;save();return assistant.public();});
+  if(state.assistantEnabled)assistant.start().catch(error=>console.error('Assistant connector: '+error.message));
+  let closingAssistant=false;app.on('before-quit',event=>{if(!closingAssistant){event.preventDefault();closingAssistant=true;void assistant.stop().finally(()=>app.quit());}});
   handle('library:read', snapshot);
   handle('library:stores',value=>{if(value!==undefined){state.libraryStores=libraryStores(value);save();}let stores;try{stores=libraryStores(state.libraryStores);}catch{stores=[...LIBRARY_STORES];}return {stores};});
   const discover=new DiscoverCatalog({directory:app.getPath('userData')});
@@ -315,19 +337,7 @@ if(primaryInstance)app.whenReady().then(() => {
     const target = path.join(folder,createHash('sha256').update(id).digest('hex') + (png ? '.png' : '.jpg'));
     fs.writeFileSync(target,bytes); state.customArt ||= {}; state.customArt[id] = target; save(); return snapshot();
   });
-  handle('library:launch', async id => {
-    const game=state.games.find(game=>key(game)===id) || snapshot().games.find(game=>game.key===id && game.web);
-    if(!game)throw new Error('Game is no longer in the library. Rescan and try again.');
-    const plan = launchPlan(game);
-    if (plan.url) await shell.openExternal(plan.url);
-    else if (/\.lnk$/i.test(plan.exe)) { const error = await shell.openPath(plan.exe); if (error) throw new Error(error); }
-    else await new Promise((resolve, reject) => {
-      const child = spawn(plan.exe, plan.args || [], { cwd: plan.cwd, detached: true, stdio: 'ignore', windowsHide: false, shell: false });
-      child.once('error', reject); child.once('spawn', () => { child.unref(); resolve(); });
-    });
-    state.history[id] = { lastLaunched: new Date().toISOString(), launches: (state.history[id]?.launches || 0) + 1 };
-    save(); return snapshot();
-  });
+  handle('library:launch', launchGame);
   handle('library:folder', async id => {
     const folder = find(id).installLocation;
     if (!folder || !fs.existsSync(folder)) throw new Error('Install folder unavailable for this game.');
