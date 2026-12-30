@@ -44,3 +44,14 @@
 ### 2026-11-16T15:01-04:00 · claude · handoff · 97a1e64 (fix/xbox-epic-session-renewal) dirty 6
 - Branch fix/xbox-epic-session-renewal (uncommitted): AccountSocial keeps refreshToken, renews on restore/before expiry/after transient failure via ChainLens renewIdentitySession; revoked grant clears account. chainlens-client errors carry status+reconnect. npm run check + npm test 113 pass/1 skip; app launch clean.
 - next: With user approval: commit, push, PR; ship after ChainLens renewal endpoint is deployed.
+
+### 2026-12-05T16:13-04:00 · codex · claim · 29c09ea (main) dirty 1
+- task: Nexus local MCP connector for Nebula
+- lease until 2026-12-05T19:13-04:00
+
+### 2026-12-05T16:47-04:00 · codex · verify · 238497e (main) dirty 2
+- verified: 238497e; check pass; 115 pass/1 skip; packaged MCP and fixture launch pass
+- Local authenticated MCP connector and settings opt-in complete; canonical builds and packaged cross-app checks pass.
+
+### 2026-12-05T16:47-04:00 · codex · handoff · 238497e (main) dirty 2
+- next: Implementation complete. User enables Local assistant controls in Nexus settings.

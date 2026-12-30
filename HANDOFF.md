@@ -7,23 +7,20 @@ task: -
 lease_until: -
 repo: .
 verify: npm run check && npm test
-verified: 9bc04ad · npm run check + npm test (101/102) · 2026-11-14T18:50-04:00
-head: 97a1e64 (fix/xbox-epic-session-renewal) dirty 6
-updated: 2026-11-16T15:01-04:00 · claude
+verified: 238497e · 238497e; check pass; 115 pass/1 skip; packaged MCP and fixture launch pass · 2026-12-05T16:47-04:00
+head: 238497e (main) dirty 2
+updated: 2026-12-05T16:47-04:00 · codex
 
 resources: -
 
 ## Now
-- Native overlay feature RESTORED and MERGED into feature/updates-and-trailers (ff from restore/native-overlay). Builds clean; npm run check passes, 96/97 tests (1 POSIX skip).
-- ISOLATED VALIDATION PASSES on current source (2026-11-14): scripts/smoke-native-overlay.cjs -> {gpuReadback,inputCaptured,inputReleased,stopPassThrough,reconnect}=true; scripts/smoke-native-ui.cjs -> offscreen friends UI renders in D3D12, Same game/Playing filters work, desktop window stays hidden. Defender did not interfere this run.
-- Defender developer submission 7b572675-... COMPLETED: no detection on NexusOverlay.dll (nuance: that DLL != the originally-blocked test .exe).
-- Native overlay is now a USER OPT-IN: 'nativeOverlay' desktop pref + Settings toggle "Use in-game overlay (beta)" (shown when DLL available); startup honors env OR pref AND DLL present; DLL packaged via extraResources (native/overlay/NexusOverlay.dll -> overlay/). Off by default; restart to apply. Commit f22aa3a.
-- ANTI-CHEAT GUARD added (lib/anti-cheat.js, commit 9bc04ad): NativeOverlay.toggle() detects anti-cheat (marker files beside game + running processes: EAC/BattlEye/Vanguard/PunkBuster/GameGuard/XignCode/nProtect/mhyprot) and REFUSES to inject into protected games, before creating shared mem or attaching. Unit-tested. Injection overlay is now for non-anti-cheat games only.
-- Still NO real game attached. Guard reduces ban risk; live test still best on a non-anti-cheat game.
-- Future (user-chosen): a Nexus-OWNED independent OS-layer overlay (its own entity, NOT a Game Bar widget) for anti-cheat games — see docs/GAME-OVERLAY-ARCHITECTURE.md.
+- Opt-in authenticated loopback MCP implemented (95defd4), documented (238497e). Nexus settings > Nebula assistant > Local assistant controls. Disabled by default.
+- Tools: status/search_library/launch_game/set_favorite/rescan. Private account/launch data excluded; existing validated launch service and renderer trust checks retained. Native overlay unchanged.
+- npm run check pass; tests 115 pass/1 skip. Source + packaged cross-app UI/MCP/probe game launch pass through Nebula's desktop-tools-check.mjs. Descriptors removed on clean shutdown.
+- Canonical win-unpacked, portable and NSIS builds refreshed; installer checksums refreshed. Evidence output/nebula-mcp-*.log and Gemma Harness/output/desktop-tools/{VALIDATION.md,artifacts.json,packaged-ui.json}.
 
 ## Next
-- With user approval: commit, push, PR; ship after ChainLens renewal endpoint is deployed.
+- Implementation complete. User enables Local assistant controls in Nexus settings.
 
 ## Traps
 - COMMIT WIP even half-finished: the whole native/overlay source was lost on 2026-11-14 because it was left untracked and another agent's branch/clean removed it. Never leave feature work untracked.
